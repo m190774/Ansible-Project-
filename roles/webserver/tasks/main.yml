@@ -1,0 +1,76 @@
+---
+- name: Install Nginx and pip packages for web tier
+  ansible.builtin.apt:
+    name: "{{ webserver_packages }}"
+    state: present
+
+- name: Create Flask application directory owned by flaskapp
+  ansible.builtin.file:
+    path: "{{ flask_app_dir }}"
+    state: directory
+    owner: "{{ flask_app_user }}"
+    group: "{{ flask_app_user }}"
+    mode: "0755"
+
+- name: Create Python virtual environment for Flask app
+  ansible.builtin.pip:
+    name: "{{ flask_python_packages }}"
+    virtualenv: "{{ flask_venv_dir }}"
+    virtualenv_command: python3 -m venv
+    state: present
+  become: true
+  become_user: "{{ flask_app_user }}"
+
+- name: Deploy Flask application file
+  ansible.builtin.template:
+    src: app.py.j2
+    dest: "{{ flask_app_dir }}/app.py"
+    owner: "{{ flask_app_user }}"
+    group: "{{ flask_app_user }}"
+    mode: "0644"
+  notify: Restart flaskapp
+
+- name: Deploy systemd unit for Gunicorn
+  ansible.builtin.template:
+    src: flaskapp.service.j2
+    dest: /etc/systemd/system/flaskapp.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify:
+    - Reload systemd
+    - Restart flaskapp
+
+- name: Deploy Nginx reverse proxy configuration
+  ansible.builtin.template:
+    src: nginx.conf.j2
+    dest: /etc/nginx/sites-available/flaskapp
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload nginx
+
+- name: Enable FlaskSible Nginx site
+  ansible.builtin.file:
+    src: /etc/nginx/sites-available/flaskapp
+    dest: /etc/nginx/sites-enabled/flaskapp
+    state: link
+  notify: Reload nginx
+
+- name: Remove default Nginx site if present
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  notify: Reload nginx
+
+- name: Ensure flaskapp service is enabled and started
+  ansible.builtin.service:
+    name: flaskapp
+    state: started
+    enabled: true
+
+- name: Ensure Nginx service is enabled and started
+  ansible.builtin.service:
+    name: nginx
+    state: started
+    enabled: true

@@ -1,0 +1,61 @@
+import os
+from flask import Flask, jsonify, render_template_string
+import redis
+
+app = Flask(__name__)
+
+REDIS_HOST = os.getenv("REDIS_HOST", "{{ redis_host }}")
+REDIS_PORT = int(os.getenv("REDIS_PORT", "{{ redis_port }}"))
+REDIS_PASSWORD = os.getenv("REDIS_PASSWORD", "{{ redis_password }}")
+
+APP_TITLE = "{{ app_title }}"
+APP_MESSAGE = "{{ app_message }}"
+
+cache = redis.Redis(
+    host=REDIS_HOST,
+    port=REDIS_PORT,
+    password=REDIS_PASSWORD,
+    decode_responses=True,
+)
+
+PAGE_TEMPLATE = """{% raw %}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>{{ title }}</title>
+    <style>
+      body { font-family: Arial, sans-serif; margin: 3rem; background: #0f172a; color: #e2e8f0; }
+      .card { max-width: 600px; padding: 2rem; border-radius: 12px; background: #1e293b; }
+      .count { font-size: 2.5rem; font-weight: bold; color: #38bdf8; }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <h1>{{ title }}</h1>
+      <p>{{ message }}</p>
+      <p>Visitor count: <span class="count">{{ visits }}</span></p>
+      <small>Served by {{ host }} | Redis: {{ redis_host }}</small>
+    </div>
+  </body>
+</html>
+{% endraw %}"""
+
+
+@app.route("/")
+def index():
+    visits = cache.incr("hits")
+    return render_template_string(
+        PAGE_TEMPLATE,
+        title=APP_TITLE,
+        message=APP_MESSAGE,
+        visits=visits,
+        host=os.uname().nodename,
+        redis_host=REDIS_HOST,
+    )
+
+
+@app.route("/health")
+def health():
+    cache.ping()
+    return jsonify({"status": "ok", "host": os.uname().nodename}), 200

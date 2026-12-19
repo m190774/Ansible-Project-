@@ -1,0 +1,17 @@
+[Unit]
+Description=Gunicorn instance to serve FlaskSible app
+After=network.target
+
+[Service]
+User={{ flask_app_user }}
+Group={{ flask_app_user }}
+WorkingDirectory={{ flask_app_dir }}
+Environment="REDIS_HOST={{ redis_host }}"
+Environment="REDIS_PORT={{ redis_port }}"
+Environment="REDIS_PASSWORD={{ redis_password }}"
+ExecStart={{ flask_venv_dir }}/bin/gunicorn --workers {{ gunicorn_workers }} --bind {{ gunicorn_bind }} app:app
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

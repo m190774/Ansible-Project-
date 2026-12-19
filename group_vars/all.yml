@@ -1,0 +1,39 @@
+---
+# Cluster network reference
+cluster_gateway: "10.145.180.1"
+cluster_subnet_cidr: "10.145.180.0/24"
+
+# Common baseline packages & user
+common_packages:
+  - curl
+  - git
+  - ca-certificates
+  - python3
+  - python3-venv
+
+flask_app_user: "flaskapp"
+flask_app_home: "/opt/flaskapp"
+
+# Redis / Database tier
+redis_port: 6379
+redis_bind_ip: "0.0.0.0"
+redis_password: "ChangeMeRedisPass123!"
+redis_host: "{{ hostvars[groups['dbservers'][0]]['private_ip'] }}"
+
+# Flask / Gunicorn / Nginx tier
+webserver_packages:
+  - python3-pip
+  - nginx
+
+flask_app_dir: "/opt/flaskapp/app"
+flask_venv_dir: "/opt/flaskapp/venv"
+flask_python_packages:
+  - flask
+  - redis
+  - gunicorn
+
+gunicorn_workers: 2
+gunicorn_bind: "127.0.0.1:8000"
+nginx_listen_port: 80
+app_title: "FlaskSible 3-Tier Lab"
+app_message: "Served via Nginx, Gunicorn, and Redis on LXD."

@@ -1,0 +1,12 @@
+[webservers]
+webserver1 ansible_host=webserver1 ansible_connection=community.general.lxd ansible_user=root private_ip=10.145.180.21
+webserver2 ansible_host=webserver2 ansible_connection=community.general.lxd ansible_user=root private_ip=10.145.180.22
+
+[dbservers]
+dbserver1 ansible_host=dbserver1 ansible_connection=community.general.lxd ansible_user=root private_ip=10.145.180.11
+dbserver2 ansible_host=dbserver2 ansible_connection=community.general.lxd ansible_user=root private_ip=10.145.180.12
+
+[flask_cluster:children]
+webservers
+dbservers
+

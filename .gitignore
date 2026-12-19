@@ -1,0 +1,20 @@
+# Ansible & runtime artifacts
+*.retry
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Local secrets / overrides (keep vault or example files)
+*.vault
+inventory/hosts.local
+group_vars/vault.yml

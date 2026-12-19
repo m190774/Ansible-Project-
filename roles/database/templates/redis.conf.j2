@@ -1,0 +1,9 @@
+bind {{ redis_bind_ip }}
+port {{ redis_port }}
+requirepass {{ redis_password }}
+protected-mode yes
+daemonize no
+supervised systemd
+loglevel notice
+dir /var/lib/redis
+appendonly yes

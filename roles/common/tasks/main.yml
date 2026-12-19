@@ -1,0 +1,43 @@
+---
+- name: Update apt cache
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Install baseline packages
+  ansible.builtin.apt:
+    name: "{{ common_packages }}"
+    state: present
+
+- name: Populate /etc/hosts dynamically from flask_cluster
+  ansible.builtin.blockinfile:
+    path: /etc/hosts
+    marker: "# {mark} FLASKSIBLE MANAGED HOSTS"
+    block: |
+      {% for host in groups['flask_cluster'] | sort %}
+      {{ hostvars[host]['private_ip'] }} {{ host }}
+      {% endfor %}
+
+- name: Create dedicated system group for flaskapp
+  ansible.builtin.group:
+    name: "{{ flask_app_user }}"
+    system: true
+    state: present
+
+- name: Create dedicated non-root system user for flaskapp
+  ansible.builtin.user:
+    name: "{{ flask_app_user }}"
+    group: "{{ flask_app_user }}"
+    shell: /bin/bash
+    home: "{{ flask_app_home }}"
+    system: true
+    create_home: true
+    state: present
+
+- name: Ensure .ssh directory exists with strict permissions
+  ansible.builtin.file:
+    path: "{{ flask_app_home }}/.ssh"
+    state: directory
+    owner: "{{ flask_app_user }}"
+    group: "{{ flask_app_user }}"
+    mode: "0700"
